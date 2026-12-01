@@ -16,9 +16,8 @@ import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
-import java.io.File
 
-data class Song(val id: Long, val title: String, val artist: String, val path: String, val uri: Uri, val dateAdded: Long)
+data class Song(val id: Long, val title: String, val artist: String, val key: String, val uri: Uri, val folder: String, val dateAdded: Long)
 
 class MainActivity : AppCompatActivity() {
 
@@ -27,17 +26,16 @@ class MainActivity : AppCompatActivity() {
     private var currentList = mutableListOf<Song>()
     private var currentIndex = 0
     private var isPlaying = false
-    private var currentFolder = "ALL SONGS"
+    private var currentFolder = "HOME"
     private var currentPlaylistName: String? = null
-    private var currentFolderPath: String? = null
+    private var currentFolderName: String? = null
 
     private var isSelectionMode = false
-    private var selectedPaths = mutableSetOf<String>()
+    private var selectedKeys = mutableSetOf<String>()
 
     private var playlists = mutableMapOf<String, MutableList<String>>()
     private val playlistNames = listOf("BEFOOG 1", "BEFOOG 2", "BEFOOG 3", "BEFOOG 4", "BEFOOG 5", "BEFOOG 6")
 
-    private lateinit var mainLayout: LinearLayout
     private lateinit var listLayout: LinearLayout
     private lateinit var titleText: TextView
     private lateinit var selectionBar: LinearLayout
@@ -47,157 +45,163 @@ class MainActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        loadPlaylists()
-        val root = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.MATCH_PARENT)
-        }
-        val topBar = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            setPadding(20, 30, 20, 20)
-            setBackgroundColor(0xFF111111.toInt())
-        }
-        titleText = TextView(this).apply {
-            text = "BEFOOG MUSIC"
-            textSize = 22f
-            setTextColor(0xFFFFFFFF.toInt())
-            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
-        }
-        val homeBtn = Button(this).apply { text = "Home" }
-        val allBtn = Button(this).apply { text = "All Songs" }
-        val folderBtn = Button(this).apply { text = "Folders" }
-        homeBtn.setOnClickListener { exitSelectionMode(); showHome() }
-        allBtn.setOnClickListener { showSongs("ALL SONGS", null, null) }
-        folderBtn.setOnClickListener { exitSelectionMode(); showFolders() }
-        topBar.addView(titleText)
-        topBar.addView(homeBtn)
-        topBar.addView(allBtn)
-        topBar.addView(folderBtn)
-        root.addView(topBar)
+        try {
+            loadPlaylists()
+            val root = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.MATCH_PARENT)
+                setBackgroundColor(-16777216)
+            }
+            val topBar = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                setPadding(20, 30, 20, 20)
+                setBackgroundColor(-16777216)
+            }
+            titleText = TextView(this).apply {
+                text = "BEFOOG MUSIC"
+                textSize = 22f
+                setTextColor(-1)
+                layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+            }
+            val homeBtn = Button(this).apply { text = "Home" }
+            val allBtn = Button(this).apply { text = "All Songs" }
+            val folderBtn = Button(this).apply { text = "Folders" }
+            homeBtn.setOnClickListener { exitSelectionMode(); showHome() }
+            allBtn.setOnClickListener { showSongs("ALL SONGS", null, null) }
+            folderBtn.setOnClickListener { exitSelectionMode(); showFolders() }
+            topBar.addView(titleText); topBar.addView(homeBtn); topBar.addView(allBtn); topBar.addView(folderBtn)
+            root.addView(topBar)
 
-        selectionBar = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            setPadding(16, 16, 16, 16)
-            setBackgroundColor(0xFFFFC107.toInt())
-            visibility = View.GONE
-        }
-        selectionInfo = TextView(this).apply {
-            text = "0 Selected"
-            textSize = 16f
-            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
-        }
-        val selectAllBtn = Button(this).apply { text = "Select All" }
-        val addBtn = Button(this).apply { text = "Add to Playlist" }
-        val shareBtn = Button(this).apply { text = "Share" }
-        val deleteBtn = Button(this).apply { text = "Delete" }
-        val cancelBtn = Button(this).apply { text = "X" }
-        selectAllBtn.setOnClickListener { selectAllCurrent() }
-        addBtn.setOnClickListener { showAddToPlaylistDialog() }
-        shareBtn.setOnClickListener { shareSelected() }
-        deleteBtn.setOnClickListener { deleteSelected() }
-        cancelBtn.setOnClickListener { exitSelectionMode(); refreshCurrent() }
-        selectionBar.addView(selectionInfo)
-        selectionBar.addView(selectAllBtn)
-        selectionBar.addView(addBtn)
-        selectionBar.addView(shareBtn)
-        selectionBar.addView(deleteBtn)
-        selectionBar.addView(cancelBtn)
-        root.addView(selectionBar)
+            selectionBar = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                setPadding(16, 16, 16, 16)
+                setBackgroundColor(-256)
+                visibility = View.GONE
+            }
+            selectionInfo = TextView(this).apply {
+                text = "0 Selected"; textSize = 16f
+                layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+            }
+            val selectAllBtn = Button(this).apply { text = "Select All" }
+            val addBtn = Button(this).apply { text = "Add to Playlist" }
+            val shareBtn = Button(this).apply { text = "Share" }
+            val deleteBtn = Button(this).apply { text = "Delete" }
+            val cancelBtn = Button(this).apply { text = "X" }
+            selectAllBtn.setOnClickListener { selectAllCurrent() }
+            addBtn.setOnClickListener { showAddToPlaylistDialog() }
+            shareBtn.setOnClickListener { shareSelected() }
+            deleteBtn.setOnClickListener { deleteSelected() }
+            cancelBtn.setOnClickListener { exitSelectionMode(); refreshCurrent() }
+            selectionBar.addView(selectionInfo); selectionBar.addView(selectAllBtn); selectionBar.addView(addBtn); selectionBar.addView(shareBtn); selectionBar.addView(deleteBtn); selectionBar.addView(cancelBtn)
+            root.addView(selectionBar)
 
-        val scroll = ScrollView(this)
-        mainLayout = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        listLayout = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(16, 16, 16, 16) }
-        mainLayout.addView(listLayout)
-        scroll.addView(mainLayout)
-        root.addView(scroll, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f))
+            val scroll = ScrollView(this)
+            listLayout = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(16, 16, 16, 16) }
+            scroll.addView(listLayout)
+            root.addView(scroll, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f))
 
-        val playerBar = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            setPadding(16, 16, 16, 16)
-            setBackgroundColor(0xFF222222.toInt())
-            gravity = Gravity.CENTER_VERTICAL
+            val playerBar = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                setPadding(16, 16, 16, 16)
+                setBackgroundColor(-14540254)
+                gravity = Gravity.CENTER_VERTICAL
+            }
+            playerTitle = TextView(this).apply {
+                text = "No song playing"; setTextColor(-1)
+                layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+            }
+            val prevBtn = Button(this).apply { text = "<<" }
+            playBtn = Button(this).apply { text = "Play" }
+            val nextBtn = Button(this).apply { text = ">>" }
+            prevBtn.setOnClickListener { playPrev() }
+            playBtn.setOnClickListener { togglePlay() }
+            nextBtn.setOnClickListener { playNext() }
+            playerBar.addView(playerTitle); playerBar.addView(prevBtn); playerBar.addView(playBtn); playerBar.addView(nextBtn)
+            root.addView(playerBar)
+            setContentView(root)
+            checkPermission()
+        } catch (e: Exception) {
+            val tv = TextView(this).apply { text = "BEFOOG Error: " + e.message; textSize = 16f; setPadding(30, 30, 30, 30) }
+            setContentView(tv)
         }
-        playerTitle = TextView(this).apply {
-            text = "No song playing"
-            setTextColor(0xFFFFFFFF.toInt())
-            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
-        }
-        val prevBtn = Button(this).apply { text = "<<" }
-        playBtn = Button(this).apply { text = "Play" }
-        val nextBtn = Button(this).apply { text = ">>" }
-        prevBtn.setOnClickListener { playPrev() }
-        playBtn.setOnClickListener { togglePlay() }
-        nextBtn.setOnClickListener { playNext() }
-        playerBar.addView(playerTitle)
-        playerBar.addView(prevBtn)
-        playerBar.addView(playBtn)
-        playerBar.addView(nextBtn)
-        root.addView(playerBar)
-        setContentView(root)
-        checkPermission()
     }
 
     private fun checkPermission() {
         val perm = if (Build.VERSION.SDK_INT >= 33) Manifest.permission.READ_MEDIA_AUDIO else Manifest.permission.READ_EXTERNAL_STORAGE
         if (ContextCompat.checkSelfPermission(this, perm) != PackageManager.PERMISSION_GRANTED) {
             ActivityCompat.requestPermissions(this, arrayOf(perm), 100)
-        } else { loadSongs(); showHome() }
+        } else { safeLoadAndShow() }
+    }
+
+    private fun safeLoadAndShow() {
+        try { loadSongs() } catch (e: Exception) { Toast.makeText(this, "Load error: " + e.message, Toast.LENGTH_LONG).show() }
+        try { showHome() } catch (e: Exception) { Toast.makeText(this, "Show error: " + e.message, Toast.LENGTH_LONG).show() }
     }
 
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
-        if (grantResults.isNotEmpty() && grantResults[0] == PackageManager.PERMISSION_GRANTED) { loadSongs(); showHome() }
+        if (grantResults.isNotEmpty() && grantResults[0] == PackageManager.PERMISSION_GRANTED) safeLoadAndShow()
+        else Toast.makeText(this, "Give permission to see songs", Toast.LENGTH_LONG).show()
     }
 
+    // ANDROID 15 SAFE - NO DATA COLUMN, NO File(path)
     private fun loadSongs() {
         allSongs.clear()
         val uri = MediaStore.Audio.Media.EXTERNAL_CONTENT_URI
-        val projection = arrayOf(MediaStore.Audio.Media._ID, MediaStore.Audio.Media.TITLE, MediaStore.Audio.Media.ARTIST, MediaStore.Audio.Media.DATA, MediaStore.Audio.Media.DATE_ADDED)
+        val projection = arrayOf(MediaStore.Audio.Media._ID, MediaStore.Audio.Media.TITLE, MediaStore.Audio.Media.ARTIST, MediaStore.Audio.Media.DATE_ADDED, MediaStore.Audio.Media.RELATIVE_PATH, MediaStore.Audio.Media.DISPLAY_NAME)
         val sort = MediaStore.Audio.Media.DATE_ADDED + " DESC"
-        val cursor = contentResolver.query(uri, projection, null, null, sort)
+        val cursor = try { contentResolver.query(uri, projection, null, null, sort) } catch (e: Exception) { null }
         cursor?.use {
             val idCol = it.getColumnIndexOrThrow(MediaStore.Audio.Media._ID)
             val titleCol = it.getColumnIndexOrThrow(MediaStore.Audio.Media.TITLE)
             val artistCol = it.getColumnIndexOrThrow(MediaStore.Audio.Media.ARTIST)
-            val dataCol = it.getColumnIndexOrThrow(MediaStore.Audio.Media.DATA)
             val dateCol = it.getColumnIndexOrThrow(MediaStore.Audio.Media.DATE_ADDED)
+            val relCol = it.getColumnIndex(MediaStore.Audio.Media.RELATIVE_PATH)
             while (it.moveToNext()) {
-                val id = it.getLong(idCol)
-                val title = it.getString(titleCol) ?: "Unknown"
-                val artist = it.getString(artistCol) ?: "Unknown"
-                val path = it.getString(dataCol) ?: ""
-                val date = it.getLong(dateCol)
-                if (File(path).exists()) {
+                try {
+                    val id = it.getLong(idCol)
+                    var title = it.getString(titleCol) ?: "Unknown"
+                    if (title.isBlank()) title = "Unknown"
+                    val artist = it.getString(artistCol) ?: "Unknown"
+                    val date = try { it.getLong(dateCol) } catch (e: Exception) { 0L }
+                    var folder = "Music"
+                    if (relCol >= 0) {
+                        val rel = it.getString(relCol) ?: ""
+                        if (rel.isNotBlank()) {
+                            val parts = rel.split("/").filter { p -> p.isNotBlank() }
+                            if (parts.isNotEmpty()) folder = parts.last()
+                        }
+                    }
                     val contentUri = ContentUris.withAppendedId(uri, id)
-                    allSongs.add(Song(id, title, artist, path, contentUri, date))
-                }
+                    allSongs.add(Song(id, title, artist, id.toString(), contentUri, folder, date))
+                } catch (e: Exception) { continue }
             }
         }
     }
 
     private fun loadPlaylists() {
-        val prefs = getSharedPreferences("BEFOOG", MODE_PRIVATE)
-        for (name in playlistNames) {
-            val saved = prefs.getStringSet(name, null)
-            playlists[name] = if (saved != null) saved.toMutableList() else mutableListOf()
+        try {
+            val prefs = getSharedPreferences("BEFOOG", MODE_PRIVATE)
+            for (name in playlistNames) {
+                val saved = prefs.getStringSet(name, null)
+                playlists[name] = if (saved != null) saved.toMutableList() else mutableListOf()
+            }
+        } catch (e: Exception) {
+            for (name in playlistNames) playlists[name] = mutableListOf()
         }
     }
 
     private fun savePlaylists() {
-        val prefs = getSharedPreferences("BEFOOG", MODE_PRIVATE)
-        val edit = prefs.edit()
-        for ((name, list) in playlists) { edit.putStringSet(name, list.toSet()) }
-        edit.apply()
-    }
-
-    private fun getFolderName(path: String): String {
-        return try { File(path).parentFile?.name ?: "Other" } catch (e: Exception) { "Other" }
+        try {
+            val prefs = getSharedPreferences("BEFOOG", MODE_PRIVATE)
+            val edit = prefs.edit()
+            for ((name, list) in playlists) { edit.putStringSet(name, list.toSet()) }
+            edit.apply()
+        } catch (e: Exception) { }
     }
 
     private fun showHome() {
-        currentFolder = "HOME"
-        currentPlaylistName = null
-        currentFolderPath = null
+        currentFolder = "HOME"; currentPlaylistName = null; currentFolderName = null
         titleText.text = "BEFOOG MUSIC - HOME"
         listLayout.removeAllViews()
         addHeader("Your Playlists - Tap to Open")
@@ -217,24 +221,17 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun showFolders() {
-        currentFolder = "FOLDERS"
-        currentPlaylistName = null
-        currentFolderPath = null
+        currentFolder = "FOLDERS"; currentPlaylistName = null; currentFolderName = null
         titleText.text = "FOLDERS"
         listLayout.removeAllViews()
         addHeader("All Folders for phone")
         val map = mutableMapOf<String, Int>()
-        for (s in allSongs) {
-            val f = getFolderName(s.path)
-            map[f] = (map[f] ?: 0) + 1
-        }
+        for (s in allSongs) { map[s.folder] = (map[s.folder] ?: 0) + 1 }
         if (map.isEmpty()) {
-            val tv = TextView(this).apply { text = "No folders found"; setTextColor(0xFFFFFFFF.toInt()) }
-            listLayout.addView(tv)
-            return
+            val tv = TextView(this).apply { text = "No folders found - give permission"; setTextColor(-1) }
+            listLayout.addView(tv); return
         }
-        val sorted = map.keys.sorted()
-        for (folder in sorted) {
+        for (folder in map.keys.sorted()) {
             val count = map[folder] ?: 0
             val card = makeCard("Folder: " + folder + " - " + count + " songs")
             card.setOnClickListener { showSongs("FOLDER:" + folder, null, folder) }
@@ -243,13 +240,13 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun addHeader(text: String) {
-        val tv = TextView(this).apply { this.text = text; textSize = 18f; setTextColor(0xFFFFFFFF.toInt()); setPadding(8, 24, 8, 12) }
+        val tv = TextView(this).apply { this.text = text; textSize = 18f; setTextColor(-1); setPadding(8, 24, 8, 12) }
         listLayout.addView(tv)
     }
 
     private fun makeCard(text: String): TextView {
         return TextView(this).apply {
-            this.text = text; textSize = 17f; setTextColor(0xFF000000.toInt()); setBackgroundColor(0xFFFFFFFF.toInt()); setPadding(24, 28, 24, 28)
+            this.text = text; textSize = 17f; setTextColor(-16777216); setBackgroundColor(-1); setPadding(24, 28, 24, 28)
             val params = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT)
             params.setMargins(0, 8, 0, 8); layoutParams = params
         }
@@ -258,20 +255,18 @@ class MainActivity : AppCompatActivity() {
     private fun refreshCurrent() {
         if (currentFolder == "HOME") showHome()
         else if (currentFolder == "FOLDERS") showFolders()
-        else showSongs(currentFolder, currentPlaylistName, currentFolderPath)
+        else showSongs(currentFolder, currentPlaylistName, currentFolderName)
     }
 
     private fun showSongs(folder: String, playlistName: String?, folderName: String?) {
-        currentFolder = folder
-        currentPlaylistName = playlistName
-        currentFolderPath = folderName
+        currentFolder = folder; currentPlaylistName = playlistName; currentFolderName = folderName
         var listToShow: List<Song> = allSongs
         if (playlistName != null) {
-            val paths = playlists[playlistName] ?: emptyList()
-            listToShow = allSongs.filter { paths.contains(it.path) }
+            val keys = playlists[playlistName] ?: emptyList()
+            listToShow = allSongs.filter { keys.contains(it.key) }
             titleText.text = playlistName + " - " + listToShow.size + " songs"
         } else if (folderName != null) {
-            listToShow = allSongs.filter { getFolderName(it.path) == folderName }
+            listToShow = allSongs.filter { it.folder == folderName }
             titleText.text = "Folder: " + folderName + " - " + listToShow.size + " songs"
         } else {
             titleText.text = "ALL SONGS - LATEST FIRST - " + allSongs.size + " songs"
@@ -279,41 +274,36 @@ class MainActivity : AppCompatActivity() {
         currentList.clear(); currentList.addAll(listToShow)
         listLayout.removeAllViews()
         if (listToShow.isEmpty()) {
-            val empty = TextView(this).apply { text = "No songs here yet."; setTextColor(0xFFFFFFFF.toInt()); textSize = 16f }
+            val empty = TextView(this).apply { text = "No songs here yet."; setTextColor(-1); textSize = 16f }
             listLayout.addView(empty); return
         }
-        for (song in listToShow) {
-            val row = makeSongRow(song)
-            listLayout.addView(row)
-        }
+        for (song in listToShow) { listLayout.addView(makeSongRow(song)) }
         updateSelectionBar()
     }
 
     private fun makeSongRow(song: Song): LinearLayout {
-        val isSelected = selectedPaths.contains(song.path)
+        val isSelected = selectedKeys.contains(song.key)
         val row = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             setPadding(16, 20, 16, 20)
             gravity = Gravity.CENTER_VERTICAL
-            if (isSelected) setBackgroundColor(0xFFFFE082.toInt()) else setBackgroundColor(0xFF222222.toInt())
+            if (isSelected) setBackgroundColor(-256) else setBackgroundColor(-14540254)
             val params = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT)
             params.setMargins(0, 6, 0, 6); layoutParams = params
         }
         val check = TextView(this).apply {
-            text = if (isSelected) "[X]" else "[ ]"; textSize = 20f; setTextColor(0xFFFFC107.toInt()); setPadding(0, 0, 16, 0)
+            text = if (isSelected) "[X]" else "[ ]"; textSize = 20f; setTextColor(-256); setPadding(0, 0, 16, 0)
             visibility = if (isSelectionMode) View.VISIBLE else View.GONE
         }
         val info = TextView(this).apply {
-            text = song.title + "\n" + song.artist; textSize = 16f; setTextColor(0xFFFFFFFF.toInt())
+            text = song.title + "\n" + song.artist; textSize = 16f; setTextColor(-1)
             layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
         }
         row.addView(check); row.addView(info)
-        row.setOnClickListener {
-            if (isSelectionMode) toggleSelect(song) else playSong(song)
-        }
+        row.setOnClickListener { if (isSelectionMode) toggleSelect(song) else playSong(song) }
         row.setOnLongClickListener {
             if (!isSelectionMode) {
-                isSelectionMode = true; selectedPaths.clear(); selectedPaths.add(song.path)
+                isSelectionMode = true; selectedKeys.clear(); selectedKeys.add(song.key)
                 Toast.makeText(this, "Select Mode ON - Tap to select more", Toast.LENGTH_SHORT).show()
                 refreshCurrent()
             } else toggleSelect(song)
@@ -323,34 +313,34 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun toggleSelect(song: Song) {
-        if (selectedPaths.contains(song.path)) selectedPaths.remove(song.path) else selectedPaths.add(song.path)
-        if (selectedPaths.isEmpty()) exitSelectionMode()
+        if (selectedKeys.contains(song.key)) selectedKeys.remove(song.key) else selectedKeys.add(song.key)
+        if (selectedKeys.isEmpty()) exitSelectionMode()
         refreshCurrent()
     }
 
-    private fun exitSelectionMode() { isSelectionMode = false; selectedPaths.clear(); selectionBar.visibility = View.GONE }
+    private fun exitSelectionMode() { isSelectionMode = false; selectedKeys.clear(); selectionBar.visibility = View.GONE }
     private fun updateSelectionBar() {
-        if (isSelectionMode) { selectionBar.visibility = View.VISIBLE; selectionInfo.text = selectedPaths.size.toString() + " Selected" }
+        if (isSelectionMode) { selectionBar.visibility = View.VISIBLE; selectionInfo.text = selectedKeys.size.toString() + " Selected" }
         else selectionBar.visibility = View.GONE
     }
 
     private fun selectAllCurrent() {
         if (!isSelectionMode) isSelectionMode = true
-        selectedPaths.clear()
-        for (s in currentList) selectedPaths.add(s.path)
-        Toast.makeText(this, "All Selected: " + selectedPaths.size, Toast.LENGTH_SHORT).show()
+        selectedKeys.clear()
+        for (s in currentList) selectedKeys.add(s.key)
+        Toast.makeText(this, "All Selected: " + selectedKeys.size, Toast.LENGTH_SHORT).show()
         refreshCurrent()
     }
 
     private fun showAddToPlaylistDialog() {
-        if (selectedPaths.isEmpty()) { Toast.makeText(this, "Select songs first", Toast.LENGTH_SHORT).show(); return }
+        if (selectedKeys.isEmpty()) { Toast.makeText(this, "Select songs first", Toast.LENGTH_SHORT).show(); return }
         AlertDialog.Builder(this)
-            .setTitle("Add " + selectedPaths.size + " songs to...")
+            .setTitle("Add " + selectedKeys.size + " songs to...")
             .setItems(playlistNames.toTypedArray()) { _, which ->
                 val target = playlistNames[which]
                 val list = playlists[target]!!
                 var added = 0
-                for (p in selectedPaths) { if (!list.contains(p)) { list.add(p); added++ } }
+                for (k in selectedKeys) { if (!list.contains(k)) { list.add(k); added++ } }
                 savePlaylists()
                 Toast.makeText(this, "Added " + added + " songs to " + target, Toast.LENGTH_SHORT).show()
                 exitSelectionMode(); refreshCurrent()
@@ -359,9 +349,9 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun shareSelected() {
-        if (selectedPaths.isEmpty()) return
+        if (selectedKeys.isEmpty()) return
         val uris = ArrayList<Uri>()
-        for (song in allSongs) { if (selectedPaths.contains(song.path)) uris.add(song.uri) }
+        for (song in allSongs) { if (selectedKeys.contains(song.key)) uris.add(song.uri) }
         if (uris.isEmpty()) return
         val intent = if (uris.size == 1) Intent(Intent.ACTION_SEND).apply { type = "audio/*"; putExtra(Intent.EXTRA_STREAM, uris[0]) }
         else Intent(Intent.ACTION_SEND_MULTIPLE).apply { type = "audio/*"; putParcelableArrayListExtra(Intent.EXTRA_STREAM, uris) }
@@ -371,13 +361,13 @@ class MainActivity : AppCompatActivity() {
 
     private fun deleteSelected() {
         if (currentPlaylistName == null) { Toast.makeText(this, "Delete only works inside a Playlist.", Toast.LENGTH_LONG).show(); return }
-        if (selectedPaths.isEmpty()) return
+        if (selectedKeys.isEmpty()) return
         AlertDialog.Builder(this)
-            .setTitle("Delete " + selectedPaths.size + " songs from " + currentPlaylistName + "?")
+            .setTitle("Delete " + selectedKeys.size + " songs from " + currentPlaylistName + "?")
             .setMessage("E go remove them from this Playlist only, not from phone.")
             .setPositiveButton("Delete") { _, _ ->
                 val list = playlists[currentPlaylistName]!!
-                list.removeAll(selectedPaths); savePlaylists()
+                list.removeAll(selectedKeys); savePlaylists()
                 Toast.makeText(this, "Deleted", Toast.LENGTH_SHORT).show()
                 exitSelectionMode(); refreshCurrent()
             }
@@ -388,7 +378,7 @@ class MainActivity : AppCompatActivity() {
         try {
             mediaPlayer?.release()
             mediaPlayer = MediaPlayer().apply { setDataSource(this@MainActivity, song.uri); prepare(); start() }
-            val idx = currentList.indexOfFirst { it.path == song.path }
+            val idx = currentList.indexOfFirst { it.key == song.key }
             if (idx >= 0) currentIndex = idx
             isPlaying = true
             playerTitle.text = song.title + " - " + song.artist
@@ -415,5 +405,5 @@ class MainActivity : AppCompatActivity() {
         playSong(currentList[currentIndex])
     }
 
-    override fun onDestroy() { super.onDestroy(); mediaPlayer?.release() }
+    override fun onDestroy() { super.onDestroy(); try { mediaPlayer?.release() } catch (e: Exception) { } }
 }
